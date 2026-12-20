@@ -1,4 +1,3 @@
-
 import socket
 import threading
 import json
@@ -22,7 +21,7 @@ def receive_json(file):
     if not line:
         return None
 
-    return json.loads(line.decode("utf-8"))
+    return json.loads(line)
 
 
 def encrypt_message(key, message):
@@ -33,9 +32,9 @@ def encrypt_message(key, message):
     )
 
     return {
-        "nonce": base64.b64encode(cipher.nonce).decode(),
-        "ciphertext": base64.b64encode(ciphertext).decode(),
-        "tag": base64.b64encode(tag).decode()
+        "nonce": base64.b64encode(cipher.nonce).decode("utf-8"),
+        "ciphertext": base64.b64encode(ciphertext).decode("utf-8"),
+        "tag": base64.b64encode(tag).decode("utf-8")
     }
 
 
@@ -44,10 +43,15 @@ def decrypt_message(key, data):
     ciphertext = base64.b64decode(data["ciphertext"])
     tag = base64.b64decode(data["tag"])
 
-    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    cipher = AES.new(
+        key,
+        AES.MODE_GCM,
+        nonce=nonce
+    )
 
     plaintext = cipher.decrypt_and_verify(
-        ciphertext, tag
+        ciphertext,
+        tag
     )
 
     return plaintext.decode("utf-8")
@@ -63,29 +67,37 @@ def receive_messages(client_file, aes_key):
                 break
 
             message = decrypt_message(aes_key, data)
+
             print("\nTin nhắn nhận được:", message)
 
-        except Exception as error:
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
             print("\nLỗi nhận tin nhắn:", error)
             break
 
 
 def main():
-    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    client = socket.socket(
+        socket.AF_INET,
+        socket.SOCK_STREAM
+    )
+
     client_file = None
 
     try:
-        # Kết nối Server
+        # Bước 1: Kết nối Server
         client.connect((HOST, PORT))
         print("Đã kết nối Server.")
 
-        client_file = client.makefile("r", encoding="utf-8")
+        client_file = client.makefile(
+            "r",
+            encoding="utf-8"
+        )
 
-        # Tạo cặp khóa RSA
+        # Bước 2: Tạo cặp khóa RSA
         private_key = RSA.generate(2048)
         public_key = private_key.publickey()
 
-        # Gửi Public Key cho Server
+        # Bước 3: Gửi Public Key cho Server
         public_key_data = base64.b64encode(
             public_key.export_key()
         ).decode("utf-8")
@@ -95,23 +107,30 @@ def main():
             "key": public_key_data
         })
 
-        # Nhận AES Key
+        # Bước 4: Nhận AES Key đã mã hóa
         response = receive_json(client_file)
 
         if not response or response.get("type") != "aes_key":
-            raise ValueError("Server không gửi AES Key hợp lệ.")
+            raise ValueError(
+                "Server không gửi AES Key hợp lệ."
+            )
 
-        encrypted_aes_key = base64.b64decode(response["key"])
+        encrypted_aes_key = base64.b64decode(
+            response["key"]
+        )
 
-        # Giải mã AES Key bằng RSA Private Key
+        # Bước 5: Giải mã AES Key bằng RSA Private Key
         rsa_cipher = PKCS1_OAEP.new(private_key)
-        aes_key = rsa_cipher.decrypt(encrypted_aes_key)
+
+        aes_key = rsa_cipher.decrypt(
+            encrypted_aes_key
+        )
 
         print("Trao đổi khóa RSA thành công.")
         print("AES-GCM đã sẵn sàng.")
         print("Nhập exit để thoát.")
 
-        # Thread nhận tin nhắn
+        # Bước 6: Tạo luồng nhận tin nhắn
         thread = threading.Thread(
             target=receive_messages,
             args=(client_file, aes_key),
@@ -120,17 +139,21 @@ def main():
 
         thread.start()
 
-        # Gửi tin nhắn
+        # Bước 7: Gửi tin nhắn
         while True:
             message = input("Bạn: ")
 
-            encrypted = encrypt_message(aes_key, message)
+            encrypted = encrypt_message(
+                aes_key,
+                message
+            )
+
             send_json(client, encrypted)
 
             if message.lower() == "exit":
                 break
 
-    except Exception as error:
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
         print("Lỗi Client:", error)
 
     finally:

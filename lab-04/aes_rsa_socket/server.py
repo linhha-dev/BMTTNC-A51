@@ -1,4 +1,3 @@
-
 import socket
 import threading
 import json
@@ -19,14 +18,13 @@ def send_json(sock, data):
     message = json.dumps(data).encode("utf-8") + b"\n"
     sock.sendall(message)
 
-
 def receive_json(file):
     line = file.readline()
 
     if not line:
         return None
 
-    return json.loads(line.decode("utf-8"))
+    return json.loads(line)
 
 
 def encrypt_message(key, message):
