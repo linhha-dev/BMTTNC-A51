@@ -1,7 +1,6 @@
 from cryptography.hazmat.primitives.asymmetric import dh
 from cryptography.hazmat.primitives import serialization
 
-
 def generate_dh_parameters():
     # Tạo tham số Diffie-Hellman
     parameters = dh.generate_parameters(
@@ -9,7 +8,6 @@ def generate_dh_parameters():
         key_size=2048
     )
     return parameters
-
 
 def generate_server_key_pair(parameters):
     private_key = parameters.generate_private_key()
