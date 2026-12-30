@@ -1,7 +1,6 @@
 import math
 import struct
 
-
 def left_rotate(value, shift):
     value &= 0xFFFFFFFF
     return ((value << shift) | (value >> (32 - shift))) & 0xFFFFFFFF

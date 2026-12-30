@@ -1,6 +1,5 @@
 import hashlib
 
-
 def calculate_sha256(data):
     sha256_hash = hashlib.sha256()
     sha256_hash.update(data.encode("utf-8"))

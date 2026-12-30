@@ -1,6 +1,5 @@
 import hashlib
 
-
 def calculate_sha3(data):
     sha3_hash = hashlib.sha3_256()
     sha3_hash.update(data.encode("utf-8"))
