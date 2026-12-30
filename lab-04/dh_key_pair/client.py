@@ -3,13 +3,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives import hashes
 
-
 def generate_client_key_pair(parameters):
     private_key = parameters.generate_private_key()
     public_key = private_key.public_key()
 
     return private_key, public_key
-
 
 def derive_shared_secret(private_key, peer_public_key):
     # Tính bí mật chung Diffie-Hellman
@@ -24,7 +22,6 @@ def derive_shared_secret(private_key, peer_public_key):
     ).derive(shared_key)
 
     return derived_key
-
 
 def main():
     # Đọc khóa công khai của server
